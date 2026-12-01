@@ -1,7 +1,7 @@
 {
-  "name": "Português B1 Mastery — Entrenador Adaptativo",
+  "name": "Português B1 Mastery — Entrenador Móvil Adaptativo",
   "short_name": "Português B1",
-  "description": "Aplicación móvil adaptativa con 10+ horas de gramática, comprensión lectora, desarrollo escrito y radar de errores comunes para preparar el B1 de portugués (DEPLE / Celpe-Bras / EOI).",
+  "description": "Aplicación móvil interactiva y adaptativa para preparar el examen B1 de Portugués (DEPLE / Celpe-Bras / EOI) con 10+ horas de ejercicios, lecturas, desarrollo escrito y radar de errores comunes.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

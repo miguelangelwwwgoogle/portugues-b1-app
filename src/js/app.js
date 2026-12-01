@@ -40,6 +40,17 @@ function shuffle(arr) {
 
 export function initApp(DATA) {
   const engine = new AdaptiveEngine(DATA);
+  const cfg = Object.assign({
+    appTitle: 'Português B1 Mastery',
+    appSubtitle: 'DEPLE · Celpe-Bras · Adaptativo',
+    brandMark: 'PT',
+    heroTitle: 'Tu entrenador adaptativo de Portugués B1',
+    planLabel: 'Plan B1 · ~10,5 horas compiladas',
+    routeTitle: 'Ruta completa de 12 Módulos B1',
+    levelShort: 'B1',
+    codePrefix: engine.codePrefix,
+    filenamePrefix: 'portugues-b1-progreso'
+  }, DATA.config || {});
 
   const ui = {
     tab: 'learn',         // learn | practice | write | errors | library
@@ -319,10 +330,10 @@ export function initApp(DATA) {
       <div class="app-shell">
         <header class="topbar">
           <div class="brand">
-            <div class="brand-mark">PT</div>
+            <div class="brand-mark">${esc(cfg.brandMark)}</div>
             <div>
-              <div class="brand-title">Português B1 Mastery</div>
-              <div class="brand-sub">DEPLE · Celpe-Bras · Adaptativo</div>
+              <div class="brand-title">${esc(cfg.appTitle)}</div>
+              <div class="brand-sub">${esc(cfg.appSubtitle)}</div>
             </div>
           </div>
           <div class="topbar-meta">
@@ -390,15 +401,15 @@ export function initApp(DATA) {
       <section class="hero-card">
         <div class="hero-accent-bar"></div>
         <div class="row" style="margin-bottom:8px;">
-          <span class="tag primary">Plan B1 · ~10,5 horas compiladas</span>
+          <span class="tag primary">${esc(cfg.planLabel)}</span>
           <span class="xs muted num">${totalCompiled} actividades listas offline</span>
         </div>
-        <h1>Tu entrenador adaptativo de Portugués B1</h1>
+        <h1>${esc(cfg.heroTitle)}</h1>
         <p class="small muted">${adaptiveDesc}</p>
         <div class="grid-4" style="margin:14px 0;">
           <div class="metric-box">
             <div class="metric-val">${stats.overallPct}%</div>
-            <div class="metric-lbl">Progreso B1</div>
+            <div class="metric-lbl">Progreso ${esc(cfg.levelShort)}</div>
           </div>
           <div class="metric-box">
             <div class="metric-val">${stats.exSeen}/${stats.totalExercises}</div>
@@ -410,7 +421,7 @@ export function initApp(DATA) {
           </div>
           <div class="metric-box">
             <div class="metric-val">${stats.writingsDone}/${stats.totalWritings}</div>
-            <div class="metric-lbl">Redacciones B1</div>
+            <div class="metric-lbl">Redacciones</div>
           </div>
         </div>
         <div class="progress-track" style="margin-bottom:14px;">
@@ -436,7 +447,7 @@ export function initApp(DATA) {
       ` : ''}
 
       <div class="row" style="margin:18px 0 10px;">
-        <h2 style="margin:0;">Ruta completa de 12 Módulos B1</h2>
+        <h2 style="margin:0;">${esc(cfg.routeTitle)}</h2>
         <span class="xs muted">Estudiado: <strong class="num">${stats.hoursStudied} h</strong> / 10,5 h</span>
       </div>
       <div class="stack">${modulesHtml}</div>
@@ -446,9 +457,9 @@ export function initApp(DATA) {
   // ==================== TAB 2: PRACTICAR ====================
   function renderPracticeTab(stats) {
     const subs = [
-      { id: 'formats', label: 'Por formato (364)' },
-      { id: 'readings', label: `Lecturas B1 (${stats.readingsDone}/${stats.totalReadings})` },
-      { id: 'exam', label: 'Simulacro Examen B1' }
+      { id: 'formats', label: `Por formato (${stats.totalExercises})` },
+      { id: 'readings', label: `Lecturas (${stats.readingsDone}/${stats.totalReadings})` },
+      { id: 'exam', label: `Simulacro ${cfg.levelShort}` }
     ];
 
     let body = '';
@@ -816,7 +827,35 @@ export function initApp(DATA) {
       `;
     } else if (ui.librarySub === 'sheets') {
       const sheets = DATA.referenceSheets;
-      body = `
+      if (sheets.customTables) {
+        body = sheets.customTables.map(tbl => `
+          <div class="card">
+            <h3>${esc(tbl.title)}</h3>
+            ${tbl.groups ? `
+              <div class="stack" style="gap:8px;">
+                ${tbl.groups.map(g => `
+                  <div>
+                    <strong class="small">${esc(g.group)}:</strong>
+                    <div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:4px;">
+                      ${g.items.map(it => `<span class="tag">${esc(it)}</span>`).join('')}
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            ` : `
+              <div class="table-wrap">
+                <table class="ref-table">
+                  <thead><tr>${tbl.headers.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead>
+                  <tbody>
+                    ${tbl.rows.map(r => `<tr>${r.map((cell, ci) => `<td>${ci === 0 ? `<strong>${esc(cell)}</strong>` : esc(cell)}</td>`).join('')}</tr>`).join('')}
+                  </tbody>
+                </table>
+              </div>
+            `}
+          </div>
+        `).join('');
+      } else {
+        body = `
         <div class="card">
           <h3>1. Tabla de Contracciones Obligatorias</h3>
           <div class="table-wrap">
@@ -873,6 +912,7 @@ export function initApp(DATA) {
           </div>
         </div>
       `;
+      }
     } else {
       const p = engine.state.prefs;
       body = `
@@ -1750,14 +1790,14 @@ export function initApp(DATA) {
       }
     });
     document.getElementById('btn-paste-code')?.addEventListener('click', () => {
-      const code = window.prompt('Pega aquí tu código de progreso (empieza por PTB1:):');
+      const code = window.prompt(`Pega aquí tu código de progreso (empieza por ${cfg.codePrefix}):`);
       if (!code) return;
       try {
         engine.importCompactCode(code);
         showToast('Progreso restaurado correctamente');
         render();
       } catch (err) {
-        showToast('Código no válido. Verifica que empiece por PTB1:');
+        showToast(`Código no válido. Verifica que empiece por ${cfg.codePrefix}`);
       }
     });
     document.getElementById('btn-export-json')?.addEventListener('click', () => {
@@ -1765,7 +1805,7 @@ export function initApp(DATA) {
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `portugues-b1-progreso-${new Date().toISOString().slice(0, 10)}.json`;
+      a.download = `${cfg.filenamePrefix}-${new Date().toISOString().slice(0, 10)}.json`;
       a.click();
       URL.revokeObjectURL(url);
       showToast('Progreso exportado');

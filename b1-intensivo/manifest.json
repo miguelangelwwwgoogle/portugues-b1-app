@@ -1,0 +1,20 @@
+{
+  "name": "Português B1 Intensivo — Entrenador Móvil Avanzado (B1+ / Puente B2)",
+  "short_name": "B1 Intensivo",
+  "description": "Nivel avanzado B1 Intensivo (B1+ / Puente B2) de Portugués con 10+ horas de regencia culta, conjuntivo compuesto, derivados irregulares, relativos, concordancia exigente, lecturas y desarrollo escrito.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f6f3ed",
+  "theme_color": "#9c3d1e",
+  "lang": "es",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

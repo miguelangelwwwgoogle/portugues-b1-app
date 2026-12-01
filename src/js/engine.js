@@ -99,6 +99,13 @@ export function createInitialState() {
 
 export class AdaptiveEngine {
   constructor(data) {
+    this.config = Object.assign({
+      storageKey: STORAGE_KEY,
+      codePrefix: 'PTB1:'
+    }, data.config || {});
+    this.storageKey = this.config.storageKey;
+    this.codePrefix = this.config.codePrefix;
+
     this.modules = data.modules;
     this.readings = data.readings;
     this.writings = data.writings;
@@ -129,7 +136,7 @@ export class AdaptiveEngine {
   loadState() {
     try {
       if (typeof localStorage !== 'undefined') {
-        const raw = localStorage.getItem(STORAGE_KEY);
+        const raw = localStorage.getItem(this.storageKey);
         if (raw) {
           const parsed = JSON.parse(raw);
           return Object.assign(createInitialState(), parsed, {
@@ -147,7 +154,7 @@ export class AdaptiveEngine {
   saveState() {
     try {
       if (typeof localStorage !== 'undefined') {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(this.state));
+        localStorage.setItem(this.storageKey, JSON.stringify(this.state));
       }
     } catch (_) {}
   }
@@ -190,15 +197,15 @@ export class AdaptiveEngine {
     const bytes = new TextEncoder().encode(json);
     let bin = '';
     for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
-    return 'PTB1:' + btoa(bin);
+    return this.codePrefix + btoa(bin);
   }
 
   importCompactCode(code) {
     const trimmed = String(code || '').trim();
-    if (!trimmed.startsWith('PTB1:')) {
-      throw new Error('El código debe empezar por PTB1:');
+    if (!trimmed.startsWith(this.codePrefix)) {
+      throw new Error(`El código debe empezar por ${this.codePrefix}`);
     }
-    const bin = atob(trimmed.slice(5).replace(/\s+/g, ''));
+    const bin = atob(trimmed.slice(this.codePrefix.length).replace(/\s+/g, ''));
     const bytes = new Uint8Array(bin.length);
     for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
     const json = new TextDecoder().decode(bytes);

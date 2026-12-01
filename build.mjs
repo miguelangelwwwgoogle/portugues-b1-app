@@ -1,8 +1,10 @@
-// Compilador de Portugués B1 Mastery → un único archivo HTML móvil 100% autocontenido y offline
+// Compilador unificado: compila Português B1 Mastery (raíz + dist/) y Português B1 Intensivo (b1-intensivo/)
+// Ambas aplicaciones comparten el 100% del motor (engine.js), interfaz (app.js) y estilos (styles.css).
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+// Contenidos App 1: Português B1 Mastery
 import { COMMON_ERRORS, REFERENCE_SHEETS } from './src/data/common_errors.js';
 import { MODULES_1_4 } from './src/data/modules_1_4.js';
 import { MODULES_5_8 } from './src/data/modules_5_8.js';
@@ -10,29 +12,16 @@ import { MODULES_9_12 } from './src/data/modules_9_12.js';
 import { READINGS } from './src/data/readings.js';
 import { WRITING_PROMPTS, PORTUNHOL_RULES, B1_CONNECTOR_LIST } from './src/data/writing.js';
 
+// Contenidos App 2: Português B1 Intensivo
+import { COMMON_ERRORS_INT, REFERENCE_SHEETS_INT } from './src/data-intensivo/common_errors.js';
+import { MODULES_INT_1_4 } from './src/data-intensivo/modules_1_4.js';
+import { MODULES_INT_5_8 } from './src/data-intensivo/modules_5_8.js';
+import { MODULES_INT_9_12 } from './src/data-intensivo/modules_9_12.js';
+import { READINGS_INT } from './src/data-intensivo/readings.js';
+import { WRITING_PROMPTS_INT, PORTUNHOL_RULES_INT, B1_CONNECTOR_LIST_INT } from './src/data-intensivo/writing.js';
+
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const modules = [...MODULES_1_4, ...MODULES_5_8, ...MODULES_9_12];
 
-// Serialize Portuñol regex rules cleanly so they rehydrate in the standalone bundle
-const serializedRules = PORTUNHOL_RULES.map(r => ({
-  source: r.regex.source,
-  flags: r.regex.flags,
-  ignorePrecededBy: r.ignorePrecededBy || null,
-  errorId: r.errorId,
-  msg: r.msg
-}));
-
-const dataPayload = {
-  modules,
-  readings: READINGS,
-  writings: WRITING_PROMPTS,
-  commonErrors: COMMON_ERRORS,
-  referenceSheets: REFERENCE_SHEETS,
-  b1Connectors: B1_CONNECTOR_LIST,
-  serializedPortunholRules: serializedRules
-};
-
-// Strip ES module import/export keywords cleanly for inline single-file bundle
 const css = fs.readFileSync(path.join(__dirname, 'src/css/styles.css'), 'utf8');
 const engineRaw = fs.readFileSync(path.join(__dirname, 'src/js/engine.js'), 'utf8')
   .replace(/^export\s+/gm, '');
@@ -40,34 +29,129 @@ const appRaw = fs.readFileSync(path.join(__dirname, 'src/js/app.js'), 'utf8')
   .replace(/^import\s+.*?;?\n/gm, '')
   .replace(/^export\s+/gm, '');
 
-// Escape </script> safely inside embedded JSON
-const safeJson = JSON.stringify(dataPayload).replace(/<\/script/gi, '<\\/script');
+function makeIconSvg(bg, mainText, subText, accentColor) {
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="112" fill="${bg}"/>
+  <rect x="36" y="36" width="440" height="440" rx="84" fill="none" stroke="#ffffff" stroke-opacity="0.22" stroke-width="14"/>
+  <text x="256" y="302" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif" font-size="195" font-weight="800" fill="#ffffff" text-anchor="middle">${mainText}</text>
+  <text x="256" y="414" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif" font-size="68" font-weight="700" fill="${accentColor}" text-anchor="middle">${subText}</text>
+</svg>`;
+}
 
-// Embedded inline SVG app icon (Azulejo PT) for mobile home screen bookmark
-const svgIcon = encodeURIComponent(
-  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><rect width="128" height="128" rx="28" fill="#1a4b84"/><rect x="10" y="10" width="108" height="108" rx="20" fill="none" stroke="#ffffff" stroke-opacity="0.22" stroke-width="4"/><text x="64" y="76" font-family="system-ui,sans-serif" font-size="52" font-weight="800" fill="#ffffff" text-anchor="middle">PT</text><text x="64" y="103" font-family="system-ui,sans-serif" font-size="18" font-weight="700" fill="#e08159" text-anchor="middle">B1</text></svg>`
-);
+function makeManifest(name, shortName, description, themeColor) {
+  return JSON.stringify({
+    name,
+    short_name: shortName,
+    description,
+    start_url: './',
+    scope: './',
+    display: 'standalone',
+    orientation: 'portrait',
+    background_color: '#f6f3ed',
+    theme_color: themeColor,
+    lang: 'es',
+    icons: [{ src: './icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any maskable' }]
+  }, null, 2) + '\n';
+}
 
-const html = `<!DOCTYPE html>
+function makeServiceWorker(cacheName) {
+  return `const CACHE_NAME = '${cacheName}';
+const ASSETS = ['./', './index.html', './manifest.json', './icon.svg'];
+
+self.addEventListener('install', event => {
+  event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(ASSETS)).catch(() => {}));
+  self.skipWaiting();
+});
+
+self.addEventListener('activate', event => {
+  event.waitUntil(
+    caches.keys().then(keys =>
+      Promise.all(keys.filter(k => k !== CACHE_NAME && k.startsWith('${cacheName.replace(/-v\d+$/, '')}')).map(k => caches.delete(k)))
+    )
+  );
+  self.clients.claim();
+});
+
+self.addEventListener('fetch', event => {
+  if (event.request.method !== 'GET') return;
+  event.respondWith(
+    caches.match(event.request).then(cached => {
+      const fetchPromise = fetch(event.request)
+        .then(res => {
+          if (res && res.ok && res.type === 'basic') {
+            const clone = res.clone();
+            caches.open(CACHE_NAME).then(c => c.put(event.request, clone)).catch(() => {});
+          }
+          return res;
+        })
+        .catch(() => cached);
+      return cached || fetchPromise;
+    })
+  );
+});
+`;
+}
+
+function compileApp({
+  appConfig,
+  metaTitle,
+  metaDescription,
+  shortTitle,
+  themeColor,
+  iconSvg,
+  cacheName,
+  modules,
+  readings,
+  writings,
+  commonErrors,
+  referenceSheets,
+  b1Connectors,
+  portunholRules,
+  outputDirs,
+  standaloneFilename
+}) {
+  const serializedRules = portunholRules.map(r => ({
+    source: r.regex.source,
+    flags: r.regex.flags,
+    ignorePrecededBy: r.ignorePrecededBy || null,
+    errorId: r.errorId,
+    msg: r.msg
+  }));
+
+  const dataPayload = {
+    config: appConfig,
+    modules,
+    readings,
+    writings,
+    commonErrors,
+    referenceSheets,
+    b1Connectors,
+    serializedPortunholRules: serializedRules
+  };
+
+  const safeJson = JSON.stringify(dataPayload).replace(/<\/script/gi, '<\\/script');
+  const encodedIcon = encodeURIComponent(iconSvg);
+
+  const html = `<!DOCTYPE html>
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="description" content="Aplicación móvil interactiva y adaptativa para preparar el examen B1 de Portugués (DEPLE / Celpe-Bras / EOI) con 10+ horas de ejercicios, lecturas, desarrollo escrito y radar de errores comunes." />
-  <meta name="theme-color" content="#1a4b84" />
+  <meta name="description" content="${metaDescription}" />
+  <meta name="theme-color" content="${themeColor}" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-  <meta name="apple-mobile-web-app-title" content="Português B1" />
+  <meta name="apple-mobile-web-app-title" content="${shortTitle}" />
   <link rel="manifest" href="./manifest.json" />
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,${svgIcon}" />
-  <link rel="apple-touch-icon" href="data:image/svg+xml,${svgIcon}" />
-  <title>Português B1 Mastery — Entrenador Móvil Adaptativo</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,${encodedIcon}" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,${encodedIcon}" />
+  <title>${metaTitle}</title>
   <style>
 ${css}
   </style>
 </head>
 <body>
-  <div id="app" role="application" aria-label="Português B1 Mastery"></div>
+  <div id="app" role="application" aria-label="${appConfig.appTitle}"></div>
   <script>
 (function () {
   'use strict';
@@ -91,30 +175,88 @@ ${appRaw}
 </html>
 `;
 
-const distDir = path.join(__dirname, 'dist');
-fs.mkdirSync(distDir, { recursive: true });
-const outFile = path.join(distDir, 'portugues-b1-app.html');
-fs.writeFileSync(outFile, html, 'utf8');
-fs.writeFileSync(path.join(distDir, 'index.html'), html, 'utf8');
+  const manifestJson = makeManifest(metaTitle, shortTitle, metaDescription, themeColor);
+  const swJs = makeServiceWorker(cacheName);
 
-// Copy PWA assets into dist/ and repo root (for GitHub Pages root deployment)
-for (const targetDir of [distDir, __dirname]) {
-  fs.copyFileSync(path.join(__dirname, 'public/manifest.json'), path.join(targetDir, 'manifest.json'));
-  fs.copyFileSync(path.join(__dirname, 'public/sw.js'), path.join(targetDir, 'sw.js'));
-  fs.copyFileSync(path.join(__dirname, 'public/icon.svg'), path.join(targetDir, 'icon.svg'));
+  for (const dir of outputDirs) {
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(path.join(dir, 'index.html'), html, 'utf8');
+    fs.writeFileSync(path.join(dir, 'manifest.json'), manifestJson, 'utf8');
+    fs.writeFileSync(path.join(dir, 'sw.js'), swJs, 'utf8');
+    fs.writeFileSync(path.join(dir, 'icon.svg'), iconSvg, 'utf8');
+    if (standaloneFilename) {
+      fs.writeFileSync(path.join(dir, standaloneFilename), html, 'utf8');
+    }
+  }
+
+  const totalEx = modules.reduce((acc, m) => acc + m.exercises.length, 0);
+  const totalReadQ = readings.reduce((acc, r) => acc + r.questions.length, 0);
+  const sizeKb = (Buffer.byteLength(html, 'utf8') / 1024).toFixed(1);
+  console.log(`✅ ${appConfig.appTitle}: ${sizeKb} KB | ${modules.length} módulos | ${totalEx} ejerc. | ${readings.length} lecturas (${totalReadQ} preg.) | ${writings.length} talleres → ${totalEx + totalReadQ + writings.length} ítems`);
 }
-fs.writeFileSync(path.join(__dirname, 'index.html'), html, 'utf8');
+
+// 1) Compilar App Base: Português B1 Mastery (raíz + dist/)
+const baseModules = [...MODULES_1_4, ...MODULES_5_8, ...MODULES_9_12];
+compileApp({
+  appConfig: {
+    storageKey: 'pt_b1_mastery_v1',
+    codePrefix: 'PTB1:',
+    appTitle: 'Português B1 Mastery',
+    appSubtitle: 'DEPLE · Celpe-Bras · Adaptativo',
+    brandMark: 'PT',
+    heroTitle: 'Tu entrenador adaptativo de Portugués B1',
+    planLabel: 'Plan B1 · ~10,5 horas compiladas',
+    routeTitle: 'Ruta completa de 12 Módulos B1',
+    levelShort: 'B1',
+    filenamePrefix: 'portugues-b1-progreso'
+  },
+  metaTitle: 'Português B1 Mastery — Entrenador Móvil Adaptativo',
+  shortTitle: 'Português B1',
+  metaDescription: 'Aplicación móvil interactiva y adaptativa para preparar el examen B1 de Portugués (DEPLE / Celpe-Bras / EOI) con 10+ horas de ejercicios, lecturas, desarrollo escrito y radar de errores comunes.',
+  themeColor: '#1a4b84',
+  iconSvg: makeIconSvg('#1a4b84', 'PT', 'B1', '#e08159'),
+  cacheName: 'pt-b1-mastery-v3',
+  modules: baseModules,
+  readings: READINGS,
+  writings: WRITING_PROMPTS,
+  commonErrors: COMMON_ERRORS,
+  referenceSheets: REFERENCE_SHEETS,
+  b1Connectors: B1_CONNECTOR_LIST,
+  portunholRules: PORTUNHOL_RULES,
+  outputDirs: [__dirname, path.join(__dirname, 'dist')],
+  standaloneFilename: 'portugues-b1-app.html'
+});
+
+// 2) Compilar App 2: Português B1 Intensivo (b1-intensivo/)
+const intModules = [...MODULES_INT_1_4, ...MODULES_INT_5_8, ...MODULES_INT_9_12];
+compileApp({
+  appConfig: {
+    storageKey: 'pt_b1_intensivo_v1',
+    codePrefix: 'PTB1I:',
+    appTitle: 'Português B1 Intensivo',
+    appSubtitle: 'B1+ / Puente B2 · Alta Exigencia',
+    brandMark: 'B1+',
+    heroTitle: 'Tu entrenador adaptativo B1 Intensivo',
+    planLabel: 'Plan B1 Intensivo · ~11 horas compiladas',
+    routeTitle: 'Ruta completa de 12 Módulos B1 Intensivo',
+    levelShort: 'B1+',
+    filenamePrefix: 'portugues-b1-intensivo-progreso'
+  },
+  metaTitle: 'Português B1 Intensivo — Entrenador Móvil Avanzado (B1+ / Puente B2)',
+  shortTitle: 'B1 Intensivo',
+  metaDescription: 'Nivel avanzado B1 Intensivo (B1+ / Puente B2) de Portugués con 10+ horas de regencia culta, conjuntivo compuesto, derivados irregulares, relativos, concordancia exigente, lecturas y desarrollo escrito.',
+  themeColor: '#9c3d1e',
+  iconSvg: makeIconSvg('#9c3d1e', 'B1+', 'INTENSIVO', '#f6d58e'),
+  cacheName: 'pt-b1-intensivo-v1',
+  modules: intModules,
+  readings: READINGS_INT,
+  writings: WRITING_PROMPTS_INT,
+  commonErrors: COMMON_ERRORS_INT,
+  referenceSheets: REFERENCE_SHEETS_INT,
+  b1Connectors: B1_CONNECTOR_LIST_INT,
+  portunholRules: PORTUNHOL_RULES_INT,
+  outputDirs: [path.join(__dirname, 'b1-intensivo')],
+  standaloneFilename: 'portugues-b1-intensivo.html'
+});
+
 fs.writeFileSync(path.join(__dirname, '.nojekyll'), '', 'utf8');
-
-const totalEx = modules.reduce((acc, m) => acc + m.exercises.length, 0);
-const totalReadQ = READINGS.reduce((acc, r) => acc + r.questions.length, 0);
-const sizeKb = (Buffer.byteLength(html, 'utf8') / 1024).toFixed(1);
-
-console.log(`✅ Compilación completada: ${outFile}`);
-console.log(`   - Tamaño único archivo offline: ${sizeKb} KB`);
-console.log(`   - Módulos teóricos: ${modules.length}`);
-console.log(`   - Ejercicios de gramática/léxico/error/orden/match/transformación: ${totalEx}`);
-console.log(`   - Textos de lectura B1: ${READINGS.length} (${totalReadQ} preguntas)`);
-console.log(`   - Talleres de desarrollo escrito B1: ${WRITING_PROMPTS.length}`);
-console.log(`   - Total ítems interactivos compilados: ${totalEx + totalReadQ + WRITING_PROMPTS.length}`);
-console.log(`   - Errores comunes catalogados: ${COMMON_ERRORS.length}`);

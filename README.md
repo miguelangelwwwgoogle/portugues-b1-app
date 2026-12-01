@@ -1,18 +1,14 @@
-# Português B1 Mastery — Entrenador Móvil Adaptativo
+# Português B1 Mastery & B1 Intensivo — Entrenadores Móviles Adaptativos
 
-Aplicación web móvil (PWA offline) para preparar el nivel **B1 de Portugués** (DEPLE / Celpe-Bras / EOI) dirigida especialmente a hispanohablantes.
+Dos aplicaciones web móviles (PWA offline) basadas en el mismo motor adaptativo y diseñadas especialmente para hispanohablantes que preparan el certificado **B1 / B1+ de Portugués** (DEPLE / Celpe-Bras / EOI). Cada una guarda su propio progreso de forma independiente.
 
-🌐 **Abrir la aplicación:** https://miguelangelwwwgoogle.github.io/portugues-b1-app/
+- 🇵🇹 **Nivel 1 — Português B1 Mastery (428 actividades · ~10,5 h):**  
+  https://miguelangelwwwgoogle.github.io/portugues-b1-app/
+- 🚀 **Nivel 2 — Português B1 Intensivo / Puente B2 (424 actividades · ~11 h):**  
+  https://miguelangelwwwgoogle.github.io/portugues-b1-app/b1-intensivo/
 
-## Contenidos compilados (10+ horas)
-- **12 módulos teóricos** con guías claras y trampas del portuñol.
-- **364 ejercicios interactivos** en 6 formatos variados (opción múltiple, completar huecos con barra táctil de tildes, caza el error, ordenar frases, emparejar y transformación).
-- **12 lecturas comprensivas B1** (48 preguntas + audio opcional).
-- **16 talleres de desarrollo escrito B1** con corrector automático de portuñol en tiempo real, conectores clicables y modelos comentados.
-- **Simulacro cronometrado B1 (45 min)** y **radar adaptativo de los 40 errores más comunes**.
-
-## Desarrollo local
+## Desarrollo y compilación
 ```bash
-node build.mjs        # Compila index.html y dist/portugues-b1-app.html
-node test_content.mjs # Ejecuta pruebas de integridad y motor adaptativo
+node build.mjs        # Compila ambas apps compartiendo engine.js, app.js y styles.css
+node test_content.mjs # Verifica los 852 ítems, motor adaptativo, analizador de redacción y JS
 ```
