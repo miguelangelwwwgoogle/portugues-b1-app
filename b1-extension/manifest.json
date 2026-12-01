@@ -1,0 +1,20 @@
+{
+  "name": "Português B1 Extensión — Portugués Europeo (DEPLE B1)",
+  "short_name": "B1 Extensión",
+  "description": "Aplicación móvil adaptativa de Portugués Europeo B1 (CAPLE DEPLE) con 10+ horas de ejercicios nuevos: estar a + inf., colocación pronominal PT-PT, -ámos, léxico de Portugal, lecturas y talleres escritos.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f6f3ed",
+  "theme_color": "#1d6f52",
+  "lang": "es",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -1,4 +1,4 @@
-// Suite de verificación de integridad para AMBAS apps: Português B1 Mastery + Português B1 Intensivo
+// Suite de verificación de integridad para las 3 apps: B1 Mastery + B1 Intensivo + B1 Extensión (PT-PT)
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -18,6 +18,13 @@ import { MODULES_INT_5_8 } from './src/data-intensivo/modules_5_8.js';
 import { MODULES_INT_9_12 } from './src/data-intensivo/modules_9_12.js';
 import { READINGS_INT } from './src/data-intensivo/readings.js';
 import { WRITING_PROMPTS_INT, PORTUNHOL_RULES_INT, B1_CONNECTOR_LIST_INT } from './src/data-intensivo/writing.js';
+
+import { COMMON_ERRORS_EXT, REFERENCE_SHEETS_EXT } from './src/data-extension/common_errors.js';
+import { MODULES_EXT_1_4 } from './src/data-extension/modules_1_4.js';
+import { MODULES_EXT_5_8 } from './src/data-extension/modules_5_8.js';
+import { MODULES_EXT_9_12 } from './src/data-extension/modules_9_12.js';
+import { READINGS_EXT } from './src/data-extension/readings.js';
+import { WRITING_PROMPTS_EXT, PORTUNHOL_RULES_EXT, B1_CONNECTOR_LIST_EXT } from './src/data-extension/writing.js';
 
 import { AdaptiveEngine, checkTextAnswer } from './src/js/engine.js';
 
@@ -167,9 +174,35 @@ const intIds = verifyAppDataset(
   'Prefiro muito mais viajar do que ficar; isso implica em custos e podem haver problemas. A autora cuja a obra saiu antes de que chegássemos ficou meia cansada e enviou os melhores comprimentos.'
 );
 
-// Verificar cero solapamiento de IDs entre B1 base y B1 Intensivo
+const extDataset = {
+  config: { storageKey: 'pt_b1_extension_v1', codePrefix: 'PTB1E:', defaultVariant: 'pt-pt' },
+  modules: [...MODULES_EXT_1_4, ...MODULES_EXT_5_8, ...MODULES_EXT_9_12],
+  readings: READINGS_EXT,
+  writings: WRITING_PROMPTS_EXT,
+  commonErrors: COMMON_ERRORS_EXT,
+  referenceSheets: REFERENCE_SHEETS_EXT,
+  portunholRules: PORTUNHOL_RULES_EXT,
+  b1Connectors: B1_CONNECTOR_LIST_EXT
+};
+
+const extEngineCheck = new AdaptiveEngine(extDataset);
+assert.equal(extEngineCheck.state.prefs.variant, 'pt-pt', 'B1 Extensión debe iniciar con variante pt-pt');
+
+const extIds = verifyAppDataset(
+  'Português B1 Extensión (PT-PT)',
+  extDataset,
+  'b1-extension/index.html',
+  'ext_contracao_obrigatoria',
+  'Yo fui em o centro de ônibus pero estaba muy cansado, entonces me gosta quedar en casa. Embora é tarde, estou a fazendo o trabalho e vou a estudar conosco.'
+);
+
+// Verificar cero solapamiento de IDs entre las 3 apps
 for (const id of intIds) {
   assert(!baseIds.has(id), `ID compartido entre B1 base y B1 Intensivo: ${id}`);
 }
+for (const id of extIds) {
+  assert(!baseIds.has(id), `ID compartido entre B1 base y B1 Extensión: ${id}`);
+  assert(!intIds.has(id), `ID compartido entre B1 Intensivo y B1 Extensión: ${id}`);
+}
 
-console.log('\n✅ ¡AMBAS APLICACIONES VERIFICADAS AL 100%! (852 actividades totales, 0 errores, 0 falsos positivos)');
+console.log('\n✅ ¡LAS 3 APLICACIONES VERIFICADAS AL 100%! (1.276 actividades totales, 0 errores, 0 falsos positivos)');

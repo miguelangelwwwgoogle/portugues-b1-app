@@ -1,5 +1,6 @@
-// Compilador unificado: compila Português B1 Mastery (raíz + dist/) y Português B1 Intensivo (b1-intensivo/)
-// Ambas aplicaciones comparten el 100% del motor (engine.js), interfaz (app.js) y estilos (styles.css).
+// Compilador unificado: compila Português B1 Mastery (raíz + dist/), Português B1 Intensivo (b1-intensivo/)
+// y Português B1 Extensión PT-PT (b1-extension/).
+// Las 3 aplicaciones comparten el 100% del motor (engine.js), interfaz (app.js) y estilos (styles.css).
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -20,6 +21,14 @@ import { MODULES_INT_9_12 } from './src/data-intensivo/modules_9_12.js';
 import { READINGS_INT } from './src/data-intensivo/readings.js';
 import { WRITING_PROMPTS_INT, PORTUNHOL_RULES_INT, B1_CONNECTOR_LIST_INT } from './src/data-intensivo/writing.js';
 
+// Contenidos App 3: Português B1 Extensión (Portugués Europeo — PT-PT / DEPLE B1)
+import { COMMON_ERRORS_EXT, REFERENCE_SHEETS_EXT } from './src/data-extension/common_errors.js';
+import { MODULES_EXT_1_4 } from './src/data-extension/modules_1_4.js';
+import { MODULES_EXT_5_8 } from './src/data-extension/modules_5_8.js';
+import { MODULES_EXT_9_12 } from './src/data-extension/modules_9_12.js';
+import { READINGS_EXT } from './src/data-extension/readings.js';
+import { WRITING_PROMPTS_EXT, PORTUNHOL_RULES_EXT, B1_CONNECTOR_LIST_EXT } from './src/data-extension/writing.js';
+
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 const css = fs.readFileSync(path.join(__dirname, 'src/css/styles.css'), 'utf8');
@@ -30,10 +39,12 @@ const appRaw = fs.readFileSync(path.join(__dirname, 'src/js/app.js'), 'utf8')
   .replace(/^export\s+/gm, '');
 
 function makeIconSvg(bg, mainText, subText, accentColor) {
+  const mainFontSize = mainText.length >= 5 ? 128 : mainText.length === 4 ? 156 : 195;
+  const mainY = mainText.length >= 5 ? 286 : 302;
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
   <rect width="512" height="512" rx="112" fill="${bg}"/>
   <rect x="36" y="36" width="440" height="440" rx="84" fill="none" stroke="#ffffff" stroke-opacity="0.22" stroke-width="14"/>
-  <text x="256" y="302" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif" font-size="195" font-weight="800" fill="#ffffff" text-anchor="middle">${mainText}</text>
+  <text x="256" y="${mainY}" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif" font-size="${mainFontSize}" font-weight="800" fill="#ffffff" text-anchor="middle">${mainText}</text>
   <text x="256" y="414" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif" font-size="68" font-weight="700" fill="${accentColor}" text-anchor="middle">${subText}</text>
 </svg>`;
 }
@@ -257,6 +268,39 @@ compileApp({
   portunholRules: PORTUNHOL_RULES_INT,
   outputDirs: [path.join(__dirname, 'b1-intensivo')],
   standaloneFilename: 'portugues-b1-intensivo.html'
+});
+
+// 3) Compilar App 3: Português B1 Extensión — Portugués Europeo (b1-extension/)
+const extModules = [...MODULES_EXT_1_4, ...MODULES_EXT_5_8, ...MODULES_EXT_9_12];
+compileApp({
+  appConfig: {
+    storageKey: 'pt_b1_extension_v1',
+    codePrefix: 'PTB1E:',
+    defaultVariant: 'pt-pt',
+    appTitle: 'Português B1 Extensión',
+    appSubtitle: 'Portugués Europeo · DEPLE B1',
+    brandMark: 'PT-PT',
+    heroTitle: 'Tu entrenador B1 de Portugués Europeo',
+    planLabel: 'Plan B1 Extensión (PT-PT) · ~10,5 h compiladas',
+    routeTitle: 'Ruta completa de 12 Módulos PT-PT',
+    levelShort: 'B1 PT-PT',
+    filenamePrefix: 'portugues-b1-extension-progreso'
+  },
+  metaTitle: 'Português B1 Extensión — Portugués Europeo (DEPLE B1)',
+  shortTitle: 'B1 Extensión',
+  metaDescription: 'Aplicación móvil adaptativa de Portugués Europeo B1 (CAPLE DEPLE) con 10+ horas de ejercicios nuevos: estar a + inf., colocación pronominal PT-PT, -ámos, léxico de Portugal, lecturas y talleres escritos.',
+  themeColor: '#1d6f52',
+  iconSvg: makeIconSvg('#1d6f52', 'PT-PT', 'B1 EXT', '#f6d58e'),
+  cacheName: 'pt-b1-extension-v1',
+  modules: extModules,
+  readings: READINGS_EXT,
+  writings: WRITING_PROMPTS_EXT,
+  commonErrors: COMMON_ERRORS_EXT,
+  referenceSheets: REFERENCE_SHEETS_EXT,
+  b1Connectors: B1_CONNECTOR_LIST_EXT,
+  portunholRules: PORTUNHOL_RULES_EXT,
+  outputDirs: [path.join(__dirname, 'b1-extension')],
+  standaloneFilename: 'portugues-b1-extension.html'
 });
 
 fs.writeFileSync(path.join(__dirname, '.nojekyll'), '', 'utf8');

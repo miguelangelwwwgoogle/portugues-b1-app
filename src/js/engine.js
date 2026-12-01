@@ -72,11 +72,11 @@ export function checkTextAnswer(userInput, acceptedAnswers) {
   return { ok: false, accentIssue: false };
 }
 
-export function createInitialState() {
+export function createInitialState(defaultVariant = 'both') {
   return {
     version: 1,
     prefs: {
-      variant: 'both', // 'both' | 'pt-pt' | 'pt-br'
+      variant: defaultVariant, // 'both' | 'pt-pt' | 'pt-br'
       theme: 'auto',
       dailyGoalMin: 25
     },
@@ -101,7 +101,8 @@ export class AdaptiveEngine {
   constructor(data) {
     this.config = Object.assign({
       storageKey: STORAGE_KEY,
-      codePrefix: 'PTB1:'
+      codePrefix: 'PTB1:',
+      defaultVariant: 'both'
     }, data.config || {});
     this.storageKey = this.config.storageKey;
     this.codePrefix = this.config.codePrefix;
@@ -134,21 +135,22 @@ export class AdaptiveEngine {
   }
 
   loadState() {
+    const base = createInitialState(this.config.defaultVariant);
     try {
       if (typeof localStorage !== 'undefined') {
         const raw = localStorage.getItem(this.storageKey);
         if (raw) {
           const parsed = JSON.parse(raw);
-          return Object.assign(createInitialState(), parsed, {
-            prefs: Object.assign(createInitialState().prefs, parsed.prefs || {}),
-            stats: Object.assign(createInitialState().stats, parsed.stats || {})
+          return Object.assign(base, parsed, {
+            prefs: Object.assign(base.prefs, parsed.prefs || {}),
+            stats: Object.assign(base.stats, parsed.stats || {})
           });
         }
       }
     } catch (_) {
       // Fallback to in-memory state in restricted environments
     }
-    return createInitialState();
+    return base;
   }
 
   saveState() {
@@ -160,7 +162,7 @@ export class AdaptiveEngine {
   }
 
   resetProgress() {
-    this.state = createInitialState();
+    this.state = createInitialState(this.config.defaultVariant);
     this.saveState();
   }
 
